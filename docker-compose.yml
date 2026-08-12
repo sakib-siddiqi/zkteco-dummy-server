@@ -1,0 +1,13 @@
+services:
+  zkteco-mock:
+    build: .
+    ports:
+      - "8080:8080"
+      - "4370:4370"
+    volumes:
+      - ./data:/app/data
+    environment:
+      HTTP_PORT: "8080"
+      PULL_PORT: "4370"
+      DATA_DIR: /app/data
+    restart: unless-stopped

@@ -1,15 +1,22 @@
 {
   "name": "zkteco-dummy-server",
-  "version": "1.0.50",
+  "version": "1.0.0",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "bun run --watch src/index.ts"
+    "dev": "bun run --watch src/index.ts",
+    "dev:web": "bun --cwd web run dev",
+    "build:web": "bun --cwd web run build",
+    "start": "bun run src/index.ts",
+    "build": "bun run build:web",
+    "test": "bun test"
   },
   "dependencies": {
-    "elysia": "latest"
+    "elysia": "^1.4.29"
   },
   "devDependencies": {
+    "@types/bun": "latest",
     "bun-types": "latest"
   },
-  "module": "src/index.js"
+  "module": "src/index.ts",
+  "type": "module"
 }
