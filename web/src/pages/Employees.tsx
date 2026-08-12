@@ -1,5 +1,12 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
+import { PageHeader } from "../components/PageHeader";
+import { Button } from "../components/Button";
+import { Field, Input, Select } from "../components/Field";
+import { Badge } from "../components/Badge";
+import { DataTable, EmptyState } from "../components/DataTable";
+import { Modal } from "../components/Modal";
+import { Alert } from "../components/Alert";
 
 type Emp = {
   id: number;
@@ -46,6 +53,7 @@ export default function Employees() {
     setForm(empty);
     setEditId(null);
     setModal("create");
+    setError("");
   }
 
   function openEdit(e: Emp) {
@@ -60,6 +68,7 @@ export default function Employees() {
     });
     setEditId(e.id);
     setModal("edit");
+    setError("");
   }
 
   async function save(ev: FormEvent) {
@@ -102,159 +111,157 @@ export default function Employees() {
   }
 
   return (
-    <>
-      <div className="page-header">
-        <h2>Employees</h2>
-        <div className="toolbar">
-          <input
-            style={{ width: 180 }}
-            placeholder="Search…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && load()}
-          />
-          <button className="secondary" onClick={() => load()}>
-            Search
-          </button>
-          <button onClick={openCreate}>Add employee</button>
-          <button className="danger" disabled={!selected.length} onClick={bulkDelete}>
-            Delete selected
-          </button>
-        </div>
-      </div>
-      {error && <p className="error">{error}</p>}
-      <div className="panel">
-        <table>
-          <thead>
-            <tr>
-              <th>
+    <div className="page-enter">
+      <PageHeader
+        title="Employees"
+        description="Device user profiles shared across ADMS and Pull."
+        actions={
+          <>
+            <Input
+              style={{ width: 180 }}
+              placeholder="Search PIN, name, card…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && load()}
+            />
+            <Button variant="secondary" onClick={() => load()}>
+              Search
+            </Button>
+            <Button onClick={openCreate}>Add employee</Button>
+            <Button
+              variant="danger"
+              disabled={!selected.length}
+              onClick={bulkDelete}
+            >
+              Delete selected
+            </Button>
+          </>
+        }
+      />
+      {error && !modal && <Alert>{error}</Alert>}
+      <DataTable
+        empty={
+          items.length === 0 ? (
+            <EmptyState
+              title="No employees yet"
+              description="Add one manually or import a CSV."
+            />
+          ) : null
+        }
+      >
+        <thead>
+          <tr>
+            <th>
+              <input
+                type="checkbox"
+                checked={selected.length === items.length && items.length > 0}
+                onChange={(e) =>
+                  setSelected(e.target.checked ? items.map((i) => i.id) : [])
+                }
+              />
+            </th>
+            <th>PIN</th>
+            <th>Name</th>
+            <th>Card</th>
+            <th>Privilege</th>
+            <th>Group</th>
+            <th>Active</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((e) => (
+            <tr key={e.id}>
+              <td>
                 <input
                   type="checkbox"
-                  checked={selected.length === items.length && items.length > 0}
-                  onChange={(e) =>
-                    setSelected(e.target.checked ? items.map((i) => i.id) : [])
+                  checked={selected.includes(e.id)}
+                  onChange={(ev) =>
+                    setSelected((s) =>
+                      ev.target.checked
+                        ? [...s, e.id]
+                        : s.filter((id) => id !== e.id)
+                    )
                   }
                 />
-              </th>
-              <th>PIN</th>
-              <th>Name</th>
-              <th>Card</th>
-              <th>Privilege</th>
-              <th>Group</th>
-              <th>Active</th>
-              <th></th>
+              </td>
+              <td className="mono">{e.pin}</td>
+              <td>{e.name || "—"}</td>
+              <td className="mono">{e.card || "—"}</td>
+              <td>{e.privilege}</td>
+              <td>{e.group_id}</td>
+              <td>
+                <Badge tone={e.active ? "ok" : "off"}>
+                  {e.active ? "yes" : "no"}
+                </Badge>
+              </td>
+              <td>
+                <div className="toolbar">
+                  <Button variant="secondary" size="sm" onClick={() => openEdit(e)}>
+                    Edit
+                  </Button>
+                  <Button variant="danger" size="sm" onClick={() => remove(e.id)}>
+                    Delete
+                  </Button>
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {items.map((e) => (
-              <tr key={e.id}>
-                <td>
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(e.id)}
-                    onChange={(ev) =>
-                      setSelected((s) =>
-                        ev.target.checked
-                          ? [...s, e.id]
-                          : s.filter((id) => id !== e.id)
-                      )
-                    }
-                  />
-                </td>
-                <td className="mono">{e.pin}</td>
-                <td>{e.name || "—"}</td>
-                <td className="mono">{e.card || "—"}</td>
-                <td>{e.privilege}</td>
-                <td>{e.group_id}</td>
-                <td>
-                  <span className={`badge ${e.active ? "ok" : "off"}`}>
-                    {e.active ? "yes" : "no"}
-                  </span>
-                </td>
-                <td>
-                  <div className="toolbar">
-                    <button className="secondary" onClick={() => openEdit(e)}>
-                      Edit
-                    </button>
-                    <button className="danger" onClick={() => remove(e.id)}>
-                      Delete
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {items.length === 0 && (
-              <tr>
-                <td colSpan={8} className="muted">
-                  No employees yet
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </DataTable>
 
       {modal && (
-        <div className="modal-backdrop" onClick={() => setModal(null)}>
-          <form
-            className="modal"
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={save}
-          >
-            <h3>{modal === "create" ? "Add employee" : "Edit employee"}</h3>
+        <Modal
+          title={modal === "create" ? "Add employee" : "Edit employee"}
+          onClose={() => setModal(null)}
+        >
+          <form onSubmit={save}>
             <div className="form-grid">
-              <div className="field">
-                <label>PIN</label>
-                <input
+              <Field label="PIN">
+                <Input
                   required
                   value={form.pin}
                   onChange={(e) => setForm({ ...form, pin: e.target.value })}
                 />
-              </div>
-              <div className="field">
-                <label>Name</label>
-                <input
+              </Field>
+              <Field label="Name">
+                <Input
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
-              </div>
-              <div className="field">
-                <label>Card</label>
-                <input
+              </Field>
+              <Field label="Card">
+                <Input
                   value={form.card}
                   onChange={(e) => setForm({ ...form, card: e.target.value })}
                 />
-              </div>
-              <div className="field">
-                <label>Password</label>
-                <input
+              </Field>
+              <Field label="Password">
+                <Input
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                 />
-              </div>
-              <div className="field">
-                <label>Privilege</label>
-                <input
+              </Field>
+              <Field label="Privilege">
+                <Input
                   type="number"
                   value={form.privilege}
                   onChange={(e) =>
                     setForm({ ...form, privilege: Number(e.target.value) })
                   }
                 />
-              </div>
-              <div className="field">
-                <label>Group</label>
-                <input
+              </Field>
+              <Field label="Group">
+                <Input
                   type="number"
                   value={form.group_id}
                   onChange={(e) =>
                     setForm({ ...form, group_id: Number(e.target.value) })
                   }
                 />
-              </div>
-              <div className="field">
-                <label>Active</label>
-                <select
+              </Field>
+              <Field label="Active">
+                <Select
                   value={form.active}
                   onChange={(e) =>
                     setForm({ ...form, active: Number(e.target.value) })
@@ -262,19 +269,19 @@ export default function Employees() {
                 >
                   <option value={1}>Yes</option>
                   <option value={0}>No</option>
-                </select>
-              </div>
+                </Select>
+              </Field>
             </div>
-            {error && <p className="error">{error}</p>}
+            {error && <Alert>{error}</Alert>}
             <div className="modal-actions">
-              <button type="button" className="secondary" onClick={() => setModal(null)}>
+              <Button type="button" variant="secondary" onClick={() => setModal(null)}>
                 Cancel
-              </button>
-              <button type="submit">Save</button>
+              </Button>
+              <Button type="submit">Save</Button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
-    </>
+    </div>
   );
 }

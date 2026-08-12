@@ -1,5 +1,10 @@
 import { FormEvent, useState } from "react";
 import { api } from "../api";
+import { PageHeader } from "../components/PageHeader";
+import { Button } from "../components/Button";
+import { Field, Input } from "../components/Field";
+import { Card } from "../components/Card";
+import { Alert } from "../components/Alert";
 
 export default function Account() {
   const [currentPassword, setCurrent] = useState("");
@@ -25,34 +30,35 @@ export default function Account() {
   }
 
   return (
-    <>
-      <div className="page-header">
-        <h2>Account</h2>
-      </div>
-      <form className="panel" style={{ padding: "1rem", maxWidth: 420 }} onSubmit={submit}>
-        <div className="field">
-          <label>Current password</label>
-          <input
-            type="password"
-            required
-            value={currentPassword}
-            onChange={(e) => setCurrent(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label>New password</label>
-          <input
-            type="password"
-            required
-            minLength={4}
-            value={newPassword}
-            onChange={(e) => setNew(e.target.value)}
-          />
-        </div>
-        {error && <p className="error">{error}</p>}
-        {msg && <p style={{ color: "var(--ok)" }}>{msg}</p>}
-        <button type="submit">Change password</button>
-      </form>
-    </>
+    <div className="page-enter">
+      <PageHeader
+        title="Account"
+        description="Update the admin password for this console."
+      />
+      <Card padded style={{ maxWidth: 420 }}>
+        <form onSubmit={submit}>
+          <Field label="Current password">
+            <Input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrent(e.target.value)}
+            />
+          </Field>
+          <Field label="New password">
+            <Input
+              type="password"
+              required
+              minLength={4}
+              value={newPassword}
+              onChange={(e) => setNew(e.target.value)}
+            />
+          </Field>
+          {error && <Alert>{error}</Alert>}
+          {msg && <Alert tone="ok">{msg}</Alert>}
+          <Button type="submit">Change password</Button>
+        </form>
+      </Card>
+    </div>
   );
 }

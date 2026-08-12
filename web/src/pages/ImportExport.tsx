@@ -1,5 +1,10 @@
 import { FormEvent, useState } from "react";
 import { api } from "../api";
+import { PageHeader } from "../components/PageHeader";
+import { Button } from "../components/Button";
+import { Field, Select, Textarea } from "../components/Field";
+import { Card } from "../components/Card";
+import { Alert } from "../components/Alert";
 
 export default function ImportExport() {
   const [csv, setCsv] = useState(
@@ -23,7 +28,9 @@ export default function ImportExport() {
       );
       setResult(
         `Imported ${res.imported}` +
-          (res.errors.length ? ` · ${res.errors.length} errors: ${res.errors.slice(0, 5).join("; ")}` : "")
+          (res.errors.length
+            ? ` · ${res.errors.length} errors: ${res.errors.slice(0, 5).join("; ")}`
+            : "")
       );
     } catch (err) {
       setError((err as Error).message);
@@ -35,58 +42,64 @@ export default function ImportExport() {
   }
 
   return (
-    <>
-      <div className="page-header">
-        <h2>Import / Export</h2>
-      </div>
+    <div className="page-enter">
+      <PageHeader
+        title="Import / Export"
+        description="Move employee and attendance data in or out as CSV or JSON."
+      />
 
-      <div className="panel" style={{ padding: "1rem", marginBottom: "1rem" }}>
-        <h3 style={{ marginTop: 0 }}>Export</h3>
-        <div className="toolbar">
-          <button className="secondary" onClick={() => download("/api/export/employees")}>
-            Employees CSV
-          </button>
-          <button
-            className="secondary"
-            onClick={() => download("/api/export/employees?format=json")}
-          >
-            Employees JSON
-          </button>
-          <button className="secondary" onClick={() => download("/api/export/attendance")}>
-            Attendance CSV
-          </button>
-          <button
-            className="secondary"
-            onClick={() => download("/api/export/attendance?format=json")}
-          >
-            Attendance JSON
-          </button>
-        </div>
-      </div>
+      <div className="split-2">
+        <Card padded>
+          <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Export</h3>
+          <p className="muted" style={{ marginTop: 0, fontSize: "0.875rem" }}>
+            Downloads use your current session cookie.
+          </p>
+          <div className="toolbar" style={{ marginTop: 12 }}>
+            <Button variant="secondary" onClick={() => download("/api/export/employees")}>
+              Employees CSV
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => download("/api/export/employees?format=json")}
+            >
+              Employees JSON
+            </Button>
+            <Button variant="secondary" onClick={() => download("/api/export/attendance")}>
+              Attendance CSV
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => download("/api/export/attendance?format=json")}
+            >
+              Attendance JSON
+            </Button>
+          </div>
+        </Card>
 
-      <form className="panel" style={{ padding: "1rem" }} onSubmit={doImport}>
-        <h3 style={{ marginTop: 0 }}>Import employees (CSV)</h3>
-        <p className="muted">
-          Header optional. Columns: pin, name, card, password, privilege, group_id
-        </p>
-        <div className="field">
-          <label>Mode</label>
-          <select
-            value={mode}
-            onChange={(e) => setMode(e.target.value as "upsert" | "replace")}
-          >
-            <option value="upsert">Upsert by PIN</option>
-            <option value="replace">Replace all</option>
-          </select>
-        </div>
-        <div className="field">
-          <label>CSV</label>
-          <textarea rows={10} value={csv} onChange={(e) => setCsv(e.target.value)} />
-        </div>
-        {error && <p className="error">{error}</p>}
-        {result && <p style={{ color: "var(--ok)" }}>{result}</p>}
-        <button type="submit">Import</button>
-      </form>
-    </>
+        <Card padded>
+          <form onSubmit={doImport}>
+            <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Import employees</h3>
+            <p className="muted" style={{ marginTop: 0, fontSize: "0.875rem" }}>
+              Header optional. Columns: pin, name, card, password, privilege, group_id
+            </p>
+            <Field label="Mode">
+              <Select
+                value={mode}
+                onChange={(e) => setMode(e.target.value as "upsert" | "replace")}
+              >
+                <option value="upsert">Upsert by PIN</option>
+                <option value="replace">Replace all</option>
+              </Select>
+            </Field>
+            <Field label="CSV">
+              <Textarea rows={10} value={csv} onChange={(e) => setCsv(e.target.value)} />
+            </Field>
+            {error && <Alert>{error}</Alert>}
+            {result && <Alert tone="ok">{result}</Alert>}
+            <Button type="submit">Import</Button>
+          </form>
+        </Card>
+      </div>
+    </div>
   );
 }

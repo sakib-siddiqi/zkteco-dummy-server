@@ -1,5 +1,12 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
+import { PageHeader } from "../components/PageHeader";
+import { Button } from "../components/Button";
+import { Field, Input } from "../components/Field";
+import { Badge } from "../components/Badge";
+import { DataTable, EmptyState } from "../components/DataTable";
+import { Modal } from "../components/Modal";
+import { Alert } from "../components/Alert";
 
 type Row = {
   id: number;
@@ -55,95 +62,94 @@ export default function Attendance() {
   }
 
   return (
-    <>
-      <div className="page-header">
-        <h2>Attendance ({total})</h2>
-        <div className="toolbar">
-          <input
-            style={{ width: 100 }}
-            placeholder="PIN"
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
-          />
-          <input
-            type="date"
-            style={{ width: 150 }}
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-          <input
-            type="date"
-            style={{ width: 150 }}
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-          <button className="secondary" onClick={() => load()}>
-            Filter
-          </button>
-          <button onClick={() => setShowSim(true)}>Simulate punch</button>
-          <button className="danger" onClick={clearAll}>
-            Clear all
-          </button>
-        </div>
-      </div>
-      {error && <p className="error">{error}</p>}
-      <div className="panel">
-        <table>
-          <thead>
-            <tr>
-              <th>PIN</th>
-              <th>Time</th>
-              <th>Status</th>
-              <th>Verify</th>
-              <th>Device</th>
-              <th>Source</th>
+    <div className="page-enter">
+      <PageHeader
+        title={`Attendance (${total})`}
+        description="Punches from ADMS, Pull, simulate, and manual sources."
+        actions={
+          <>
+            <Input
+              style={{ width: 100 }}
+              placeholder="PIN"
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+            />
+            <Input
+              type="date"
+              style={{ width: 150 }}
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+            <Input
+              type="date"
+              style={{ width: 150 }}
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+            <Button variant="secondary" onClick={() => load()}>
+              Filter
+            </Button>
+            <Button onClick={() => setShowSim(true)}>Simulate punch</Button>
+            <Button variant="danger" onClick={clearAll}>
+              Clear all
+            </Button>
+          </>
+        }
+      />
+      {error && <Alert>{error}</Alert>}
+      <DataTable
+        empty={
+          items.length === 0 ? (
+            <EmptyState title="No logs" description="Simulate a punch or wait for ADMS/Pull." />
+          ) : null
+        }
+      >
+        <thead>
+          <tr>
+            <th>PIN</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th>Verify</th>
+            <th>Device</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((r) => (
+            <tr key={r.id}>
+              <td className="mono">{r.pin}</td>
+              <td className="mono">{r.punched_at}</td>
+              <td>{r.status}</td>
+              <td>{r.verify_mode}</td>
+              <td className="mono">{r.device_sn}</td>
+              <td>
+                <Badge tone="accent">{r.source}</Badge>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {items.map((r) => (
-              <tr key={r.id}>
-                <td className="mono">{r.pin}</td>
-                <td className="mono">{r.punched_at}</td>
-                <td>{r.status}</td>
-                <td>{r.verify_mode}</td>
-                <td className="mono">{r.device_sn}</td>
-                <td>
-                  <span className="badge">{r.source}</span>
-                </td>
-              </tr>
-            ))}
-            {items.length === 0 && (
-              <tr>
-                <td colSpan={6} className="muted">
-                  No logs
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </DataTable>
 
       {showSim && (
-        <div className="modal-backdrop" onClick={() => setShowSim(false)}>
-          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={simulate}>
-            <h3>Simulate punch</h3>
-            <div className="field">
-              <label>Employee PIN</label>
-              <input
+        <Modal title="Simulate punch" onClose={() => setShowSim(false)}>
+          <form onSubmit={simulate}>
+            <Field label="Employee PIN">
+              <Input
                 required
                 value={simPin}
                 onChange={(e) => setSimPin(e.target.value)}
+                autoFocus
               />
-            </div>
+            </Field>
             <div className="modal-actions">
-              <button type="button" className="secondary" onClick={() => setShowSim(false)}>
+              <Button type="button" variant="secondary" onClick={() => setShowSim(false)}>
                 Cancel
-              </button>
-              <button type="submit">Punch</button>
+              </Button>
+              <Button type="submit">Punch</Button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
-    </>
+    </div>
   );
 }

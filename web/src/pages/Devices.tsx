@@ -1,5 +1,12 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
+import { PageHeader } from "../components/PageHeader";
+import { Button } from "../components/Button";
+import { Input, Select } from "../components/Field";
+import { Badge } from "../components/Badge";
+import { Card } from "../components/Card";
+import { DataTable, EmptyState } from "../components/DataTable";
+import { Alert } from "../components/Alert";
 
 type Device = {
   sn: string;
@@ -58,26 +65,43 @@ export default function Devices() {
   }
 
   return (
-    <>
-      <div className="page-header">
-        <h2>Devices</h2>
-        <button className="secondary" onClick={() => load()}>
-          Refresh
-        </button>
-      </div>
-      {error && <p className="error">{error}</p>}
+    <div className="page-enter">
+      <PageHeader
+        title="Devices"
+        description="Virtual Pull device and ADMS-registered peers."
+        actions={
+          <Button variant="secondary" onClick={() => load()}>
+            Refresh
+          </Button>
+        }
+      />
+      {error && <Alert>{error}</Alert>}
 
       {virtual && (
-        <div className="panel" style={{ padding: "1rem", marginBottom: "1rem" }}>
-          <strong>Virtual Pull device</strong>
-          <div className="muted" style={{ marginTop: 4 }}>
-            SN <span className="mono">{virtual.sn}</span> · {virtual.name} — always available on TCP 4370
+        <Card className="status-strip" style={{ marginBottom: 16 }}>
+          <div>
+            <div className="title">Virtual Pull device</div>
+            <div className="muted" style={{ marginTop: 4, fontSize: "0.875rem" }}>
+              Always available on TCP 4370
+            </div>
           </div>
-        </div>
+          <span className="chip mono">{virtual.sn}</span>
+          <span className="muted">{virtual.name}</span>
+          <Badge tone="ok">online</Badge>
+        </Card>
       )}
 
-      <div className="panel" style={{ marginBottom: "1rem" }}>
-        <table>
+      <div style={{ marginBottom: 16 }}>
+        <DataTable
+          empty={
+            devices.length === 0 ? (
+              <EmptyState
+                title="No ADMS devices yet"
+                description="Point a real device’s cloud URL at this server."
+              />
+            ) : null
+          }
+        >
           <thead>
             <tr>
               <th>SN</th>
@@ -94,38 +118,31 @@ export default function Devices() {
                 <td>{d.name}</td>
                 <td className="mono">{d.last_seen || "—"}</td>
                 <td>
-                  <span className={`badge ${d.online ? "ok" : "off"}`}>
+                  <Badge tone={d.online ? "ok" : "off"}>
                     {d.online ? "online" : "offline"}
-                  </span>
+                  </Badge>
                 </td>
                 <td>
-                  <button className="danger" onClick={() => remove(d.sn)}>
+                  <Button variant="danger" size="sm" onClick={() => remove(d.sn)}>
                     Remove
-                  </button>
+                  </Button>
                 </td>
               </tr>
             ))}
-            {devices.length === 0 && (
-              <tr>
-                <td colSpan={5} className="muted">
-                  No ADMS devices registered yet. Configure a real device to push to this server.
-                </td>
-              </tr>
-            )}
           </tbody>
-        </table>
+        </DataTable>
       </div>
 
-      <div className="panel" style={{ padding: "1rem", marginBottom: "1rem" }}>
-        <h3 style={{ marginTop: 0 }}>Queue ADMS command</h3>
+      <Card padded style={{ marginBottom: 16 }}>
+        <h3 style={{ margin: "0 0 12px", fontSize: "1rem" }}>Queue ADMS command</h3>
         <form className="toolbar" onSubmit={queue}>
-          <input
+          <Input
             style={{ width: 160 }}
             placeholder="Device SN"
             value={sn}
             onChange={(e) => setSn(e.target.value)}
           />
-          <select
+          <Select
             style={{ width: 200 }}
             value={PRESETS.includes(command) ? command : ""}
             onChange={(e) => e.target.value && setCommand(e.target.value)}
@@ -136,53 +153,44 @@ export default function Devices() {
                 {p}
               </option>
             ))}
-          </select>
-          <input
+          </Select>
+          <Input
             style={{ flex: 1, minWidth: 180 }}
             value={command}
             onChange={(e) => setCommand(e.target.value)}
             placeholder="Command text"
           />
-          <button type="submit">Queue</button>
+          <Button type="submit">Queue</Button>
         </form>
-      </div>
+      </Card>
 
-      <div className="panel">
-        <div style={{ padding: "0.75rem 0.85rem", borderBottom: "1px solid var(--border)" }}>
-          <strong>Command history</strong>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>SN</th>
-              <th>Command</th>
-              <th>Status</th>
-              <th>Created</th>
+      <PageHeader title="Command history" />
+      <DataTable
+        empty={commands.length === 0 ? <EmptyState title="No commands" /> : null}
+      >
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>SN</th>
+            <th>Command</th>
+            <th>Status</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {commands.map((c) => (
+            <tr key={c.id}>
+              <td>{c.id}</td>
+              <td className="mono">{c.device_sn}</td>
+              <td className="mono">{c.command}</td>
+              <td>
+                <Badge>{c.status}</Badge>
+              </td>
+              <td className="mono">{c.created_at}</td>
             </tr>
-          </thead>
-          <tbody>
-            {commands.map((c) => (
-              <tr key={c.id}>
-                <td>{c.id}</td>
-                <td className="mono">{c.device_sn}</td>
-                <td className="mono">{c.command}</td>
-                <td>
-                  <span className="badge">{c.status}</span>
-                </td>
-                <td className="mono">{c.created_at}</td>
-              </tr>
-            ))}
-            {commands.length === 0 && (
-              <tr>
-                <td colSpan={5} className="muted">
-                  No commands
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </>
+          ))}
+        </tbody>
+      </DataTable>
+    </div>
   );
 }

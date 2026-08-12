@@ -1,5 +1,8 @@
 import { FormEvent, useState } from "react";
 import { api } from "../api";
+import { Button } from "../components/Button";
+import { Field, Input } from "../components/Field";
+import { Alert } from "../components/Alert";
 
 export default function SetupPage({
   onDone,
@@ -41,37 +44,57 @@ export default function SetupPage({
   }
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <h1>Initial setup</h1>
-        <p>Create the admin account for this ZKTeco mock server. SQLite is created automatically — no DB setup needed.</p>
-        <div className="field">
-          <label>Admin username</label>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} required />
+    <div className="auth-split">
+      <div className="auth-brand">
+        <div>
+          <h1>
+            ZKTeco <span>Mock</span>
+          </h1>
+          <p>
+            Dual-mode attendance mock — ADMS Push and Pull SDK in one zero-config
+            console.
+          </p>
         </div>
-        <div className="field">
-          <label>Password</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-        <div className="field">
-          <label>Confirm password</label>
-          <input
-            type="password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            required
-          />
-        </div>
-        {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={busy} style={{ width: "100%" }}>
-          {busy ? "Creating…" : "Create admin & continue"}
-        </button>
-      </form>
+        <div className="auth-meta">first run · create admin</div>
+      </div>
+      <div className="auth-form-wrap">
+        <form className="auth-form" onSubmit={submit}>
+          <h2>Initial setup</h2>
+          <p className="lead">
+            Create the admin account. SQLite is created automatically — no database
+            setup needed.
+          </p>
+          <Field label="Admin username">
+            <Input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+              autoFocus
+            />
+          </Field>
+          <Field label="Password">
+            <Input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={4}
+            />
+          </Field>
+          <Field label="Confirm password">
+            <Input
+              type="password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              required
+            />
+          </Field>
+          {error && <Alert>{error}</Alert>}
+          <Button type="submit" block disabled={busy}>
+            {busy ? "Creating…" : "Create admin & continue"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

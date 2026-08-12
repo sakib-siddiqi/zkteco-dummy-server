@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { PageHeader } from "../components/PageHeader";
+import { Card, StatCard } from "../components/Card";
+import { Badge } from "../components/Badge";
+import { Alert } from "../components/Alert";
 
 type Dash = {
   virtual: { sn: string; name: string; firmware: string; pull_port: string };
@@ -11,7 +15,12 @@ type Dash = {
     devices_total: number;
   };
   ports: { http: string; pull: string };
-  recent_activity: { id: number; category: string; message: string; created_at: string }[];
+  recent_activity: {
+    id: number;
+    category: string;
+    message: string;
+    created_at: string;
+  }[];
 };
 
 export default function Dashboard() {
@@ -24,51 +33,52 @@ export default function Dashboard() {
       .catch((e) => setError(e.message));
   }, []);
 
-  if (error) return <p className="error">{error}</p>;
+  if (error) return <Alert>{error}</Alert>;
   if (!data) return <p className="muted">Loading dashboard…</p>;
 
   return (
-    <>
-      <div className="page-header">
-        <h2>Dashboard</h2>
-        <span className="muted mono">
-          HTTP :{data.ports.http} · Pull TCP :{data.ports.pull}
-        </span>
+    <div className="page-enter">
+      <PageHeader
+        title="Dashboard"
+        description="Virtual device health, punches, and recent protocol activity."
+      />
+      <div className="stats-grid">
+        <StatCard label="Employees" value={data.stats.employees} />
+        <StatCard label="Today punches" value={data.stats.attendance_today} />
+        <StatCard label="Total attendance" value={data.stats.attendance_total} />
+        <StatCard
+          label="ADMS online"
+          value={`${data.stats.devices_online}/${data.stats.devices_total}`}
+        />
       </div>
-      <div className="cards">
-        <div className="card">
-          <div className="label">Employees</div>
-          <div className="value">{data.stats.employees}</div>
-        </div>
-        <div className="card">
-          <div className="label">Today punches</div>
-          <div className="value">{data.stats.attendance_today}</div>
-        </div>
-        <div className="card">
-          <div className="label">Total attendance</div>
-          <div className="value">{data.stats.attendance_total}</div>
-        </div>
-        <div className="card">
-          <div className="label">ADMS devices online</div>
-          <div className="value">
-            {data.stats.devices_online}/{data.stats.devices_total}
+
+      <Card className="status-strip" style={{ marginBottom: 16 }}>
+        <div>
+          <div className="title">Virtual device</div>
+          <div className="muted" style={{ marginTop: 4, fontSize: "0.875rem" }}>
+            {data.virtual.name} · {data.virtual.firmware}
           </div>
         </div>
-      </div>
-      <div className="panel" style={{ marginBottom: "1rem", padding: "1rem" }}>
-        <strong>Virtual device</strong>
-        <div className="muted" style={{ marginTop: 6 }}>
-          SN <span className="mono">{data.virtual.sn}</span> · {data.virtual.name} ·{" "}
-          {data.virtual.firmware}
-        </div>
-        <div className="muted" style={{ marginTop: 4, fontSize: "0.85rem" }}>
-          Point Pull/SDK clients to this host on TCP {data.ports.pull}. Point real device ADMS to{" "}
-          <span className="mono">http://&lt;host&gt;:{data.ports.http}</span>
-        </div>
-      </div>
-      <div className="panel">
-        <div style={{ padding: "0.75rem 0.85rem", borderBottom: "1px solid var(--border)" }}>
-          <strong>Recent activity</strong>
+        <span className="chip mono">{data.virtual.sn}</span>
+        <span className="muted">
+          Point Pull clients to TCP <span className="mono">:{data.ports.pull}</span>
+          {" · "}
+          ADMS to{" "}
+          <span className="mono">
+            http://&lt;host&gt;:{data.ports.http}
+          </span>
+        </span>
+      </Card>
+
+      <Card>
+        <div
+          style={{
+            padding: "12px 16px",
+            borderBottom: "1px solid var(--border)",
+            fontWeight: 600,
+          }}
+        >
+          Recent activity
         </div>
         <div className="log-list">
           {data.recent_activity.length === 0 && (
@@ -77,13 +87,13 @@ export default function Dashboard() {
           {data.recent_activity.map((a) => (
             <div className="log-item" key={a.id}>
               <div className="meta">
-                {a.created_at} · <span className="badge">{a.category}</span>
+                {a.created_at} · <Badge tone="accent">{a.category}</Badge>
               </div>
               {a.message}
             </div>
           ))}
         </div>
-      </div>
-    </>
+      </Card>
+    </div>
   );
 }

@@ -75,7 +75,7 @@ const app = new Elysia()
       if (pathname === "/") {
         return {
           message:
-            "ZKTeco Dummy Server API is running. Build the admin UI with: bun --cwd web install && bun run build:web",
+            "ZKTeco Dummy Server API is running. Build the admin UI with: bun install --cwd web && bun run build:web",
         };
       }
       return new Response(JSON.stringify({ error: "Not found" }), {

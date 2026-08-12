@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "bun run --watch src/index.ts",
-    "dev:web": "bun --cwd web run dev",
-    "build:web": "bun --cwd web run build",
+    "dev:web": "bun run --cwd web dev",
+    "build:web": "bun run --cwd web build",
+    "install:web": "bun install --cwd web",
     "start": "bun run src/index.ts",
     "build": "bun run build:web",
     "test": "bun test"

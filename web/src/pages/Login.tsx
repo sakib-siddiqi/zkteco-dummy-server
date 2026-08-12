@@ -1,5 +1,8 @@
 import { FormEvent, useState } from "react";
 import { api } from "../api";
+import { Button } from "../components/Button";
+import { Field, Input } from "../components/Field";
+import { Alert } from "../components/Alert";
 
 export default function LoginPage({
   onDone,
@@ -32,28 +35,42 @@ export default function LoginPage({
   }
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <h1>Sign in</h1>
-        <p>ZKTeco dual-mode mock — ADMS Push + Pull SDK</p>
-        <div className="field">
-          <label>Username</label>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} required />
+    <div className="auth-split">
+      <div className="auth-brand">
+        <div>
+          <h1>
+            ZKTeco <span>Mock</span>
+          </h1>
+          <p>Manage employees, attendance, and device protocols from one place.</p>
         </div>
-        <div className="field">
-          <label>Password</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-        {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={busy} style={{ width: "100%" }}>
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+        <div className="auth-meta">ADMS · Pull :4370 · SQLite</div>
+      </div>
+      <div className="auth-form-wrap">
+        <form className="auth-form" onSubmit={submit}>
+          <h2>Sign in</h2>
+          <p className="lead">Enter your admin credentials to open the console.</p>
+          <Field label="Username">
+            <Input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+              autoFocus
+            />
+          </Field>
+          <Field label="Password">
+            <Input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </Field>
+          {error && <Alert>{error}</Alert>}
+          <Button type="submit" block disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

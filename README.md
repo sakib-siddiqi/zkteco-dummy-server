@@ -12,7 +12,7 @@ SQLite is created automatically under `data/`. No external database required.
 
 ```bash
 bun install
-bun run --cwd web install
+bun install --cwd web
 bun run build:web
 bun run start
 ```
@@ -20,7 +20,7 @@ bun run start
 Or development (API with watch; build UI once or run `bun run dev:web` separately):
 
 ```bash
-bun install && bun run --cwd web install
+bun install && bun install --cwd web
 bun run build:web
 bun run dev
 ```
