@@ -1,11 +1,11 @@
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api";
 import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/Button";
-import { Field, Input } from "../components/Field";
+import { Input, Select } from "../components/Field";
 import { Badge } from "../components/Badge";
 import { DataTable, EmptyState } from "../components/DataTable";
-import { Modal } from "../components/Modal";
 import { Alert } from "../components/Alert";
 
 type Row = {
@@ -19,21 +19,28 @@ type Row = {
   source: string;
 };
 
+type VerifyMode = { id: number; name: string };
+type PunchStatus = { id: number; name: string };
+
 export default function Attendance() {
   const [items, setItems] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [pin, setPin] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [verifyMode, setVerifyMode] = useState("");
+  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [simPin, setSimPin] = useState("1");
-  const [showSim, setShowSim] = useState(false);
+  const [modes, setModes] = useState<VerifyMode[]>([]);
+  const [statuses, setStatuses] = useState<PunchStatus[]>([]);
 
   async function load() {
     const qs = new URLSearchParams();
     if (pin) qs.set("pin", pin);
     if (from) qs.set("from", from);
     if (to) qs.set("to", to);
+    if (verifyMode) qs.set("verify_mode", verifyMode);
+    if (status) qs.set("status", status);
     const res = await api<{ items: Row[]; total: number }>(
       `/api/attendance?${qs}`
     );
@@ -42,17 +49,23 @@ export default function Attendance() {
   }
 
   useEffect(() => {
+    api<{ verify_modes: VerifyMode[]; punch_statuses: PunchStatus[] }>(
+      "/api/attendance/meta"
+    )
+      .then((meta) => {
+        setModes(meta.verify_modes);
+        setStatuses(meta.punch_statuses);
+      })
+      .catch(() => {});
     load().catch((e) => setError(e.message));
   }, []);
 
-  async function simulate(e: FormEvent) {
-    e.preventDefault();
-    await api("/api/attendance/simulate", {
-      method: "POST",
-      body: JSON.stringify({ pin: simPin, status: 0, verify_mode: 1 }),
-    });
-    setShowSim(false);
-    await load();
+  function modeName(id: number) {
+    return modes.find((m) => m.id === id)?.name ?? String(id);
+  }
+
+  function statusName(id: number) {
+    return statuses.find((s) => s.id === id)?.name ?? String(id);
   }
 
   async function clearAll() {
@@ -65,7 +78,7 @@ export default function Attendance() {
     <div className="page-enter">
       <PageHeader
         title={`Attendance (${total})`}
-        description="Punches from ADMS, Pull, simulate, and manual sources."
+        description="Punches from ADMS, Pull, and employee submissions."
         actions={
           <>
             <Input
@@ -86,10 +99,36 @@ export default function Attendance() {
               value={to}
               onChange={(e) => setTo(e.target.value)}
             />
+            <Select
+              style={{ width: 170 }}
+              value={verifyMode}
+              onChange={(e) => setVerifyMode(e.target.value)}
+            >
+              <option value="">All types</option>
+              {modes.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              style={{ width: 140 }}
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              <option value="">All status</option>
+              {statuses.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </Select>
             <Button variant="secondary" onClick={() => load()}>
               Filter
             </Button>
-            <Button onClick={() => setShowSim(true)}>Simulate punch</Button>
+            <Link to="/attendance/submit" className="btn btn-primary">
+              Submit punch
+            </Link>
             <Button variant="danger" onClick={clearAll}>
               Clear all
             </Button>
@@ -100,7 +139,10 @@ export default function Attendance() {
       <DataTable
         empty={
           items.length === 0 ? (
-            <EmptyState title="No logs" description="Simulate a punch or wait for ADMS/Pull." />
+            <EmptyState
+              title="No logs"
+              description="Submit a punch or wait for ADMS/Pull."
+            />
           ) : null
         }
       >
@@ -109,7 +151,7 @@ export default function Attendance() {
             <th>PIN</th>
             <th>Time</th>
             <th>Status</th>
-            <th>Verify</th>
+            <th>Type</th>
             <th>Device</th>
             <th>Source</th>
           </tr>
@@ -119,8 +161,10 @@ export default function Attendance() {
             <tr key={r.id}>
               <td className="mono">{r.pin}</td>
               <td className="mono">{r.punched_at}</td>
-              <td>{r.status}</td>
-              <td>{r.verify_mode}</td>
+              <td>{statusName(r.status)}</td>
+              <td>
+                <Badge tone="ok">{modeName(r.verify_mode)}</Badge>
+              </td>
               <td className="mono">{r.device_sn}</td>
               <td>
                 <Badge tone="accent">{r.source}</Badge>
@@ -129,27 +173,6 @@ export default function Attendance() {
           ))}
         </tbody>
       </DataTable>
-
-      {showSim && (
-        <Modal title="Simulate punch" onClose={() => setShowSim(false)}>
-          <form onSubmit={simulate}>
-            <Field label="Employee PIN">
-              <Input
-                required
-                value={simPin}
-                onChange={(e) => setSimPin(e.target.value)}
-                autoFocus
-              />
-            </Field>
-            <div className="modal-actions">
-              <Button type="button" variant="secondary" onClick={() => setShowSim(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">Punch</Button>
-            </div>
-          </form>
-        </Modal>
-      )}
     </div>
   );
 }

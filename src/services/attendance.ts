@@ -1,5 +1,12 @@
 import { getDb, getSetting } from "../db";
 import { logActivity } from "./activity-log";
+import { getEmployeeByPin } from "./employees";
+import {
+  isKnownPunchStatus,
+  isKnownVerifyMode,
+  punchStatusName,
+  verifyModeName,
+} from "./attendance-types";
 
 export type AttendanceLog = {
   id: number;
@@ -21,6 +28,15 @@ export type AttendanceInput = {
   workcode?: number;
   device_sn?: string;
   source?: string;
+};
+
+export type EmployeePunchInput = {
+  pin: string;
+  verify_mode: number;
+  status?: number;
+  punched_at?: string;
+  workcode?: number;
+  device_sn?: string;
 };
 
 export function addAttendance(input: AttendanceInput): AttendanceLog {
@@ -46,11 +62,44 @@ export function addAttendance(input: AttendanceInput): AttendanceLog {
       input.source ?? "manual"
     ) as AttendanceLog;
 
-  logActivity("attendance", `Punch pin=${row.pin} at ${row.punched_at}`, {
-    source: row.source,
-    device_sn: row.device_sn,
-  });
+  logActivity(
+    "attendance",
+    `Punch pin=${row.pin} ${verifyModeName(row.verify_mode)} ${punchStatusName(row.status)} at ${row.punched_at}`,
+    {
+      source: row.source,
+      device_sn: row.device_sn,
+      verify_mode: row.verify_mode,
+      status: row.status,
+    }
+  );
   return row;
+}
+
+export function submitEmployeeAttendance(input: EmployeePunchInput): AttendanceLog {
+  const pin = String(input.pin).trim();
+  if (!pin) throw new Error("PIN is required");
+
+  const employee = getEmployeeByPin(pin);
+  if (!employee) throw new Error("Employee not found");
+  if (!employee.active) throw new Error("Employee is inactive");
+
+  if (!isKnownVerifyMode(input.verify_mode)) {
+    throw new Error("Unknown attendance type");
+  }
+  const status = input.status ?? 0;
+  if (!isKnownPunchStatus(status)) {
+    throw new Error("Unknown punch status");
+  }
+
+  return addAttendance({
+    pin,
+    punched_at: input.punched_at,
+    status,
+    verify_mode: input.verify_mode,
+    workcode: input.workcode,
+    device_sn: input.device_sn,
+    source: "manual",
+  });
 }
 
 export function listAttendance(opts: {
@@ -58,6 +107,8 @@ export function listAttendance(opts: {
   device_sn?: string;
   from?: string;
   to?: string;
+  verify_mode?: number;
+  status?: number;
   limit?: number;
   offset?: number;
 }): { items: AttendanceLog[]; total: number } {
@@ -78,6 +129,14 @@ export function listAttendance(opts: {
   if (opts.to) {
     clauses.push("punched_at <= ?");
     params.push(opts.to);
+  }
+  if (opts.verify_mode != null) {
+    clauses.push("verify_mode = ?");
+    params.push(opts.verify_mode);
+  }
+  if (opts.status != null) {
+    clauses.push("status = ?");
+    params.push(opts.status);
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const limit = opts.limit ?? 200;

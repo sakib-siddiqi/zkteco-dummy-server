@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/Button";
@@ -37,6 +38,7 @@ export default function Employees() {
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState<number | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
+  const navigate = useNavigate();
 
   async function load(search = q) {
     const res = await api<{ items: Emp[] }>(
@@ -199,6 +201,15 @@ export default function Employees() {
                 <div className="toolbar">
                   <Button variant="secondary" size="sm" onClick={() => openEdit(e)}>
                     Edit
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      navigate(`/attendance/submit?pin=${encodeURIComponent(e.pin)}`)
+                    }
+                  >
+                    Punch
                   </Button>
                   <Button variant="danger" size="sm" onClick={() => remove(e.id)}>
                     Delete
