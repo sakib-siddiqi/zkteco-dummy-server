@@ -79,7 +79,8 @@ Supported operations (practical subset): connect, device info, get/set time, use
 
 - First-run admin setup + login
 - Employees CRUD, bulk delete
-- Attendance list, filters, clear, simulate punch
+- Employee attendance submission (face, fingerprint, card, password, palm, and combinations)
+- Attendance list, filters by type/status, clear
 - Import/export employees & attendance (CSV/JSON)
 - ADMS device list + command queue
 - Device settings (SN, name, timezone, pull password, ADMS options)

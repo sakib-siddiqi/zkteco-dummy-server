@@ -5,6 +5,7 @@ import { Button } from "./Button";
 import Dashboard from "../pages/Dashboard";
 import Employees from "../pages/Employees";
 import Attendance from "../pages/Attendance";
+import SubmitAttendance from "../pages/SubmitAttendance";
 import Devices from "../pages/Devices";
 import Settings from "../pages/Settings";
 import Logs from "../pages/Logs";
@@ -25,6 +26,7 @@ const NAV = [
     title: "People",
     items: [
       ["/employees", "Employees"],
+      ["/attendance/submit", "Submit punch"],
       ["/attendance", "Attendance"],
       ["/import-export", "Import / Export"],
     ],
@@ -90,7 +92,7 @@ export default function Shell({
                 <NavLink
                   key={to}
                   to={to}
-                  end={to === "/"}
+                  end
                   className={({ isActive }) => (isActive ? "active" : undefined)}
                 >
                   {label}
@@ -124,6 +126,7 @@ export default function Shell({
             <Route path="/" element={<Dashboard />} />
             <Route path="/employees" element={<Employees />} />
             <Route path="/attendance" element={<Attendance />} />
+            <Route path="/attendance/submit" element={<SubmitAttendance />} />
             <Route path="/devices" element={<Devices />} />
             <Route path="/import-export" element={<ImportExport />} />
             <Route path="/logs" element={<Logs />} />

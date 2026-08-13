@@ -26,6 +26,7 @@ const SPA_PATHS = new Set([
   "/login",
   "/employees",
   "/attendance",
+  "/attendance/submit",
   "/devices",
   "/import-export",
   "/logs",
